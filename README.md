@@ -2,7 +2,7 @@
 
 The self-hosted version of [Loan Salamander](https://www.loansalamander.com/): an application for loan planning with tools for analysis, comparison, and scenario modeling. All data is stored locally in SQLite—no external services required.
 
-![Loan Salamander Screenshot](assets/loan-salamander-screenshot.png)
+![Loan Salamander Screenshot](public/loan-salamander-screenshot.png)
 
 ## Quick Start
 
@@ -70,6 +70,7 @@ The overview and knowledge base do not require an account. Dashboard links (incl
 ```
 loan-salamander/
 ├── Dockerfile             # Container build and runtime image
+├── public/                # Static images and favicon (served at the site root)
 ├── src/
 │   ├── components/        # React UI components
 │   ├── lib/               # Utility libraries and helpers

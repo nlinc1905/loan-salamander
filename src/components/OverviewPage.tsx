@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const variableScenarioScreenshot = new URL("../../assets/variable_scenario_screenshot.png", import.meta.url).href;
+const variableScenarioScreenshot = "/variable_scenario_screenshot.png";
 
 interface FrontPageProps {
   isSignedIn: boolean;

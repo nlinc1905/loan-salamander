@@ -48,19 +48,22 @@ The self-hosted version of [Loan Salamander](https://www.loansalamander.com/): a
 
 On container startup, the app automatically runs `scripts/startup_helpers/init_db.sh` before launching the server.
 
-## Creating Your First Account
+## Creating Your First Local Account
 
-1. Click **"Create Account"** on the homepage
-2. Enter your email, password, and confirm password
-3. Click **Sign Up**
-4. You now have full access to all features:
+Accounts are **local to your self-hosted instance**, not loansalamander.com accounts. No external registration, subscription, or email verification is required. Account and loan data are stored in your instance's SQLite database on the computer or server running the app; nothing is synced to a hosted account.
+
+1. Open any dashboard (for example, **Amortization Calculator**). A **Create Local Account** form appears before the dashboard loads.
+2. Enter an email address, a password of at least 8 characters, and the matching confirmation.
+3. Click **Create Local Account**. The app creates your account, signs you in automatically, and opens the dashboard you selected.
+4. If you already have an account on this instance, choose **Already have a local account? Sign In** instead. You can also manage your account using **Sign In** in the sidebar.
+5. Every local account has full access to all features:
    - **Loan Calculator**: Calculate loan amounts, terms, and payments
    - **Variable Scenarios**: Model different interest rate conditions
    - **Payment Scenarios**: Explore payment schedules
    - **Loan Comparison**: Compare multiple loans side-by-side
    - **Refinancing Analysis**: Evaluate refinance opportunities
 
-All your data is stored in `dev.db` in the project root and remains on your computer.
+The overview and knowledge base do not require an account. Dashboard links (including bookmarked URLs) keep your selected destination through signup, sign-in, and refresh. Your session is kept in an encrypted, HTTP-only JWT cookie, as required by Auth.js credentials authentication; account and saved-plan data remain in `dev.db`.
 
 ## Project Structure
 

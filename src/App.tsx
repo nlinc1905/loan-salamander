@@ -39,6 +39,13 @@ import {
 } from "lucide-react";
 
 const ACTIVE_PAGE_STORAGE_KEY = "loan-salamander-active-page";
+const DASHBOARD_TITLES: Record<string, string> = {
+  calculator: "Amortization Calculator",
+  compareLoans: "Compare Loans",
+  scenarios: "Variable Scenarios",
+  paymentScenarios: "Payment Scenarios",
+  refinance: "Refinance Scenarios",
+};
 const APP_PAGES = new Set([
   "calculator",
   "scenarios",
@@ -99,6 +106,8 @@ export default function App() {
   
   const [user, setUser] = useState<User | null>(null);
   const isSignedIn = Boolean(user);
+  const dashboardTitle = DASHBOARD_TITLES[activePage];
+  const requiresLocalAccount = Boolean(dashboardTitle) && !isSignedIn;
 
   // The syncAuthSession function is responsible for synchronizing
   // the authentication session with the server. It fetches the
@@ -111,7 +120,7 @@ export default function App() {
       const response = await fetch("/api/auth/me", { credentials: "include" });
       if (!response.ok) {
         setUser(null);
-        return;
+        return false;
       }
       const data = await response.json();
       // If the response indicates the user is not authenticated
@@ -120,7 +129,7 @@ export default function App() {
       // populate the user state with the returned user details.
       if (!data?.authenticated || !data?.user) {
         setUser(null);
-        return;
+        return false;
       }
       setUser({
         id: data.user.id,
@@ -129,8 +138,10 @@ export default function App() {
         premiumUntil: data.user.premiumUntil ? new Date(data.user.premiumUntil).toISOString() : null,
         token: `oauth_token_usr_${String(data.user.id)}`,
       });
+      return true;
     } catch {
       setUser(null);
+      return false;
     }
   };
 
@@ -189,10 +200,15 @@ export default function App() {
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, [activePage]);
 
-  // Handle user login by synchronizing the authentication session and navigating to the calculator page.
+  // Keep the requested dashboard (and its URL) through signup and sign-in.
   const handleLogin = async () => {
-    await syncAuthSession();
-    setActivePage("calculator");
+    const authenticated = await syncAuthSession();
+    if (!authenticated) {
+      throw new Error("Could not verify your local session. Please sign in again.");
+    }
+    if (!dashboardTitle) {
+      setActivePage("calculator");
+    }
   };
 
   // Handle user logout by clearing the user state and navigating to the front page.
@@ -386,7 +402,7 @@ export default function App() {
               {!isSidebarCollapsed ? (
                 <>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Signed out</p>
-                  <p className="text-[10px] text-slate-300 leading-normal mb-2">Create a local account to save configurations and sync account data.</p>
+                  <p className="text-[10px] text-slate-300 leading-normal mb-2">Create a local account to open dashboards. Your account and saved plans stay on this self-hosted instance.</p>
                 </>
               ) : (
                 <div className="flex justify-center">
@@ -599,6 +615,18 @@ export default function App() {
 
         {/* Core Screen Routing */}
         <main className="flex-1">
+          {requiresLocalAccount ? (
+            <ProfilePage
+              key={activePage}
+              user={user}
+              initialMode="register"
+              dashboardName={dashboardTitle}
+              onLogin={handleLogin}
+              onLogout={handleLogout}
+              onOpenTools={() => setActivePage("calculator")}
+            />
+          ) : (
+            <>
           {activePage === "front" && (
             <FrontPage 
               isSignedIn={isSignedIn}
@@ -614,40 +642,15 @@ export default function App() {
           )}
 
           {activePage === "paymentScenarios" && (
-            isSignedIn ? (
-              <PaymentScenariosPage 
-                isPremium={isSignedIn} 
-                onUpgrade={() => setActivePage("profile")}
-              />
-            ) : (
-              <FrontPage 
-                isSignedIn={isSignedIn}
-                onNavigate={(page) => setActivePage(page)}
-              />
-            )
+            <PaymentScenariosPage
+              isPremium={isSignedIn}
+              onUpgrade={() => setActivePage("profile")}
+            />
           )}
 
-          {activePage === "scenarios" && (
-            isSignedIn ? (
-              <VariableScenariosPage />
-            ) : (
-              <FrontPage 
-                isSignedIn={isSignedIn}
-                onNavigate={(page) => setActivePage(page)}
-              />
-            )
-          )}
+          {activePage === "scenarios" && <VariableScenariosPage />}
 
-          {activePage === "refinance" && (
-            isSignedIn ? (
-              <RefinancePage />
-            ) : (
-              <FrontPage
-                isSignedIn={isSignedIn}
-                onNavigate={(page) => setActivePage(page)}
-              />
-            )
-          )}
+          {activePage === "refinance" && <RefinancePage />}
 
           {activePage === "compareLoans" && <CompareLoansPage />}
 
@@ -678,7 +681,8 @@ export default function App() {
               }}
             />
           )}
-
+            </>
+          )}
         </main>
 
         {/* Structured Footer */}

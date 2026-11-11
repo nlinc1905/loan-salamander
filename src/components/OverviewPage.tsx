@@ -56,10 +56,16 @@ export default function FrontPage({ isSignedIn, onNavigate }: FrontPageProps) {
                   onClick={() => onNavigate("profile")}
                   className="inline-flex items-center justify-center px-6 py-3 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 transition cursor-pointer"
                 >
-                  Create Account / Sign In
+                  Create Local Account / Sign In
                 </button>
               )}
             </div>
+
+            {!isSignedIn && (
+              <p className="text-xs text-slate-500 max-w-lg">
+                Dashboards require a local account. Your account and saved plans stay on this self-hosted instance—not on loansalamander.com. No subscription required.
+              </p>
+            )}
 
             <div className="flex items-center gap-6 text-xs text-slate-500 font-mono pt-4">
               <div className="flex items-center gap-1.5">

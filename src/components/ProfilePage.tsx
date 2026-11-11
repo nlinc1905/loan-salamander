@@ -7,19 +7,23 @@ interface ProfilePageProps {
   onLogin: () => Promise<void>;
   onLogout: () => Promise<void>;
   onOpenTools: () => void;
+  initialMode?: "register" | "signin";
+  dashboardName?: string;
 }
 
-export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: ProfilePageProps) {
-  const [isRegistering, setIsRegistering] = useState(false);
+export default function ProfilePage({ user, onLogin, onLogout, onOpenTools, initialMode = "signin", dashboardName }: ProfilePageProps) {
+  const [isRegistering, setIsRegistering] = useState(initialMode === "register");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setAuthError("");
     setSuccessMsg("");
 
@@ -29,6 +33,8 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
       return;
     }
 
+    setIsSubmitting(true);
+    let accountCreated = false;
     try {
       if (isRegistering) {
         if (!password) {
@@ -62,11 +68,9 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
           return;
         }
 
-        setSuccessMsg(registerPayload?.message || "Account created. You can now sign in.");
-        setPassword("");
-        setConfirmPassword("");
+        accountCreated = true;
+        setSuccessMsg("Local account created. Signing you in…");
         setIsRegistering(false);
-        return;
       }
 
       if (isResettingPassword) {
@@ -118,17 +122,20 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
 
       const loginPayload = await loginResponse.json().catch(() => ({}));
       if (!loginResponse.ok) {
-        setAuthError(loginPayload?.error || "Invalid credentials.");
+        setSuccessMsg(accountCreated ? "Your local account was created. Sign in below to continue." : "");
+        setAuthError(loginPayload?.error || "Could not sign in to your local account.");
         return;
       }
 
-      setSuccessMsg("Signed in successfully.");
       await onLogin();
       setEmail("");
       setPassword("");
       setConfirmPassword("");
-    } catch {
-      setAuthError("Could not reach authentication server.");
+    } catch (error) {
+      setSuccessMsg(accountCreated ? "Your local account was created. Sign in below to continue." : "");
+      setAuthError(error instanceof Error ? error.message : "Could not reach the local authentication server.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -158,30 +165,36 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
               <UserIcon className="w-6 h-6" />
             </div>
             <h2 className="text-2xl font-bold tracking-tight font-display text-slate-900">
-              {isRegistering ? "Create Account" : isResettingPassword ? "Reset Password" : "Sign In"}
+              {isRegistering ? "Create Local Account" : isResettingPassword ? "Reset Local Password" : "Sign In to Local Account"}
             </h2>
             <p className="text-slate-500 text-xs leading-normal">
-              Create a local account or sign in to use all planning tools.
+              {dashboardName ? `A local account is required to open ${dashboardName}. After signing in, you’ll return here automatically.` : "Create a local account or sign in to use all planning tools."}
             </p>
+          </div>
+
+          <div className="bg-accent-teal/10 border border-accent-teal/20 text-slate-700 text-xs p-3 rounded-xl leading-relaxed">
+            <strong>Local to this self-hosted instance.</strong> Your account and saved plans are stored in this instance’s SQLite database, on the computer or server running it. This is not a loansalamander.com account. No external signup or subscription is needed.
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {authError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl">
+              <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-xl">
                 {authError}
               </div>
             )}
             {successMsg && (
-              <div className="bg-accent-teal/10 border border-accent-teal/20 text-accent-teal text-xs p-3 rounded-xl">
+              <div role="status" className="bg-accent-teal/10 border border-accent-teal/20 text-accent-teal text-xs p-3 rounded-xl">
                 {successMsg}
               </div>
             )}
 
             <div className="space-y-1 text-left">
-              <label className="block text-xs font-semibold text-slate-700 uppercase">Email Address</label>
+              <label htmlFor="local-account-email" className="block text-xs font-semibold text-slate-700 uppercase">Email Address</label>
               <div className="relative">
                 <input
+                  id="local-account-email"
                   type="email"
+                  autoComplete="email"
                   required
                   placeholder="name@example.com"
                   className="w-full text-sm pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-accent-purple"
@@ -193,10 +206,13 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
             </div>
 
             <div className="space-y-1 text-left">
-              <label className="block text-xs font-semibold text-slate-700 uppercase">{isResettingPassword ? "New Password" : "Password"}</label>
+              <label htmlFor="local-account-password" className="block text-xs font-semibold text-slate-700 uppercase">{isResettingPassword ? "New Password" : "Password"}</label>
               <div className="relative">
                 <input
+                  id="local-account-password"
                   type="password"
+                  autoComplete={isRegistering || isResettingPassword ? "new-password" : "current-password"}
+                  minLength={isRegistering || isResettingPassword ? 8 : undefined}
                   required
                   placeholder="********"
                   className="w-full text-sm pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-accent-purple"
@@ -209,10 +225,13 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
 
             {(isRegistering || isResettingPassword) && (
               <div className="space-y-1 text-left">
-                <label className="block text-xs font-semibold text-slate-700 uppercase">Confirm Password</label>
+                <label htmlFor="local-account-confirm-password" className="block text-xs font-semibold text-slate-700 uppercase">Confirm Password</label>
                 <div className="relative">
                   <input
+                    id="local-account-confirm-password"
                     type="password"
+                    autoComplete="new-password"
+                    minLength={8}
                     required
                     placeholder="********"
                     className="w-full text-sm pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:border-accent-purple"
@@ -227,15 +246,17 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
             <button
               id="auth-submit-btn"
               type="submit"
-              className="w-full py-3 bg-accent-purple hover:bg-accent-slate text-white font-medium rounded-xl transition cursor-pointer"
+              disabled={isSubmitting}
+              className="w-full py-3 bg-accent-purple hover:bg-accent-slate disabled:opacity-50 text-white font-medium rounded-xl transition cursor-pointer"
             >
-              {isRegistering ? "Create Account" : isResettingPassword ? "Reset Password" : "Sign In"}
+              {isSubmitting ? "Please wait…" : isRegistering ? "Create Local Account" : isResettingPassword ? "Reset Password" : "Sign In"}
             </button>
           </form>
 
           <div className="text-center">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() => {
                 setIsRegistering((prev) => !prev);
                 setIsResettingPassword(false);
@@ -246,7 +267,7 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
               }}
               className="text-xs text-accent-purple hover:underline font-semibold cursor-pointer"
             >
-              {isRegistering ? "Already have an account? Sign In" : "Need an account? Create one"}
+              {isRegistering ? "Already have a local account? Sign In" : "Need a local account? Create one"}
             </button>
 
             {!isRegistering && (
@@ -269,6 +290,7 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
                   <button
                     type="button"
                     onClick={handleForgotPasswordReset}
+                    disabled={isSubmitting}
                     className="text-xs text-accent-purple hover:underline font-semibold cursor-pointer"
                   >
                     Forgot Password/Reset
@@ -286,8 +308,8 @@ export default function ProfilePage({ user, onLogin, onLogout, onOpenTools }: Pr
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
       <div className="flex justify-between items-center border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#1b3022] font-display">Account Management</h1>
-          <p className="text-slate-500 text-sm">All signed-in users have full feature access in this self-hosted app.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-[#1b3022] font-display">Local Account Management</h1>
+          <p className="text-slate-500 text-sm">Your account is local to this self-hosted instance. All planning tools are included.</p>
         </div>
         <button
           onClick={async () => {

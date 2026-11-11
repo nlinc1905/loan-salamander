@@ -13,7 +13,8 @@ export const authConfig: ExpressAuthConfig = {
   secret: authSecret,
   trustHost: true,
   adapter: PrismaAdapter(prisma),
-  session: { strategy: "database" },
+  // Auth.js credentials providers require JWT sessions, even with a database adapter.
+  session: { strategy: "jwt" },
   providers: [
     Credentials({
       credentials: {
@@ -41,9 +42,9 @@ export const authConfig: ExpressAuthConfig = {
     }),
   ],
   callbacks: {
-    async session({ session, user }) {
-      if (session.user && user?.id) {
-        (session.user as { id?: string }).id = String(user.id);
+    async session({ session, token }) {
+      if (session.user && token.sub) {
+        (session.user as { id?: string }).id = token.sub;
       }
       return session;
     },
